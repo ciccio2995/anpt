@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I Miei Siti WordPress</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            color: white;
+            font-size: 2rem;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: white;
+            color: #667eea;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .btn-success {
+            background: #10b981;
+            color: white;
+            font-weight: 600;
+        }
+        .btn-success:hover {
+            background: #059669;
+        }
+        .btn-success:disabled {
+            background: #6ee7b7;
+            cursor: not-allowed;
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+            font-weight: 600;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        .sites-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+        .site-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .site-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        }
+        .site-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+        .site-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 0.25rem;
+        }
+        .site-domain {
+            color: #6b7280;
+            font-size: 0.875rem;
+        }
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-running {
+            background: #dbeafe;
+            color: #1e40af;
+            animation: pulse 2s infinite;
+        }
+        .status-stopped {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .status-done {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .status-idle {
+            background: #f3f4f6;
+            color: #4b5563;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .site-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin: 1rem 0;
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            text-transform: uppercase;
+        }
+        .site-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+        .site-actions .btn {
+            flex: 1;
+            min-width: 100px;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+        .run-controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        .run-controls .btn {
+            flex: 1;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: white;
+            border-radius: 12px;
+        }
+        .empty-state h2 {
+            color: #1f2937;
+            margin-bottom: 1rem;
+        }
+        .empty-state p {
+            color: #6b7280;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>I Miei Siti WordPress</h1>
+            <button class="btn btn-primary" onclick="location.href='/ui/dashboard'">Dashboard</button>
+        </div>
+
+        <div id="sitesContainer" class="sites-grid">
+            <div style="text-align: center; padding: 2rem; color: white;">Caricamento...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let token = localStorage.getItem('jwt_token');
+
+        async function fetchAPI(url, options = {}) {
+            const headers = {
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            const response = await fetch(API_BASE + url, { ...options, headers });
+            if (response.status === 401) {
+                localStorage.removeItem('jwt_token');
+                window.location.href = '/ui/login';
+                return null;
+            }
+            return response.json();
+        }
+
+        async function loadSites() {
+            const data = await fetchAPI('/sites');
+            if (!data || !data.sites) return;
+
+            const container = document.getElementById('sitesContainer');
+            
+            if (data.sites.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h2>Nessun sito configurato</h2>
+                        <p>Aggiungi il tuo primo sito WordPress per iniziare</p>
+                        <button class="btn btn-primary" onclick="addSite()">Aggiungi Sito</button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Load latest run status for each site
+            const sitesWithStatus = await Promise.all(
+                data.sites.map(async (site) => {
+                    const runData = await fetchAPI(`/sites/${site.id}/runs/latest`);
+                    return { ...site, latestRun: runData?.run };
+                })
+            );
+
+            container.innerHTML = sitesWithStatus.map(site => createSiteCard(site)).join('');
+        }
+
+        function createSiteCard(site) {
+            const run = site.latestRun;
+            let statusBadge = '<span class="status-badge status-idle">Inattivo</span>';
+            let runStats = '';
+            let runControls = '';
+
+            if (run) {
+                if (run.status === 'running') {
+                    statusBadge = '<span class="status-badge status-running">In Esecuzione</span>';
+                    runControls = `
+                        <div class="run-controls">
+                            <button class="btn btn-danger" onclick="stopRun(${site.id}, ${run.id})">
+                                Ferma Pubblicazione
+                            </button>
+                        </div>
+                    `;
+                } else if (run.status === 'done') {
+                    statusBadge = '<span class="status-badge status-done">Completato</span>';
+                } else if (run.status === 'stopped') {
+                    statusBadge = '<span class="status-badge status-stopped">Fermato</span>';
+                }
+
+                runStats = `
+                    <div class="site-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">${run.stats_processed || 0}</div>
+                            <div class="stat-label">Processati</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${run.stats_published || 0}</div>
+                            <div class="stat-label">Pubblicati</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${run.stats_total_links || 0}</div>
+                            <div class="stat-label">Link Trovati</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${run.stats_errors || 0}</div>
+                            <div class="stat-label">Errori</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const isRunning = run && run.status === 'running';
+
+            return `
+                <div class="site-card">
+                    <div class="site-header">
+                        <div>
+                            <div class="site-title">${site.domain}</div>
+                            <div class="site-domain">Username: ${site.wp_username}</div>
+                        </div>
+                        ${statusBadge}
+                    </div>
+
+                    ${runStats}
+
+                    <div class="site-actions">
+                        <button class="btn btn-success" onclick="startRun(${site.id})" ${isRunning ? 'disabled' : ''}>
+                            ${isRunning ? 'In Corso...' : 'Avvia Pubblicazione'}
+                        </button>
+                        <button class="btn btn-secondary" onclick="location.href='/ui/sites/${site.id}'">
+                            Gestisci
+                        </button>
+                    </div>
+
+                    ${runControls}
+                </div>
+            `;
+        }
+
+        async function startRun(siteId) {
+            const mode = prompt('Modalità (dryrun/draft/publish):', 'draft');
+            if (!mode) return;
+
+            const maxArticles = prompt('Numero massimo articoli:', '5');
+            if (!maxArticles) return;
+
+            const result = await fetchAPI(`/sites/${siteId}/run`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    mode: mode,
+                    max_articles: parseInt(maxArticles)
+                })
+            });
+
+            if (result && result.ok) {
+                alert('Pubblicazione avviata con successo!');
+                loadSites();
+                // Auto-refresh ogni 3 secondi mentre ci sono run attive
+                startAutoRefresh();
+            } else {
+                alert('Errore durante l\'avvio della pubblicazione');
+            }
+        }
+
+        async function stopRun(siteId, runId) {
+            if (!confirm('Vuoi davvero fermare la pubblicazione in corso?')) return;
+
+            const result = await fetchAPI(`/sites/${siteId}/runs/${runId}/stop`, {
+                method: 'POST'
+            });
+
+            if (result && result.ok) {
+                alert(result.message);
+                loadSites();
+            } else {
+                alert(result?.message || 'Errore durante l\'arresto');
+            }
+        }
+
+        function addSite() {
+            location.href = '/ui/sites/new';
+        }
+
+        let refreshInterval = null;
+
+        function startAutoRefresh() {
+            if (refreshInterval) return;
+            refreshInterval = setInterval(loadSites, 3000);
+        }
+
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+
+        // Initial load
+        loadSites();
+
+        // Check every 5 seconds if there are running processes
+        setInterval(async () => {
+            const data = await fetchAPI('/sites');
+            if (!data || !data.sites) return;
+
+            let hasRunning = false;
+            for (const site of data.sites) {
+                const runData = await fetchAPI(`/sites/${site.id}/runs/latest`);
+                if (runData?.run?.status === 'running') {
+                    hasRunning = true;
+                    break;
+                }
+            }
+
+            if (hasRunning) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

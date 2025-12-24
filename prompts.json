@@ -1,0 +1,15 @@
+{
+  "article_rewriter": {
+    "input_variables": [
+      "content"
+    ],
+    "template": "Sei un editor professionale. Riscrivi il testo seguente in italiano naturale, informativo e scorrevole, evitando toni promozionali e mantenendo i fatti. Aggiungi una struttura con titoli e paragrafi brevi."
+  },
+  "link_filter": {
+    "input_variables": [
+      "categories",
+      "contenuto"
+    ],
+    "template": "Valuta la coerenza tra categoria e contenuto."
+  }
+}

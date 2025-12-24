@@ -1,0 +1,26 @@
+Flask==3.0.3
+Flask-Cors==5.0.0
+Flask-JWT-Extended==4.6.0
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.36
+
+python-dotenv==1.0.1
+requests==2.32.3
+python-dateutil==2.9.0.post0
+
+cryptography==43.0.3
+Werkzeug==3.0.6
+
+beautifulsoup4==4.12.3
+lxml==5.3.0
+
+# Swagger UI
+flasgger==0.9.7.1
+
+# Article extraction fallback (SmartArticleExtractor -> newspaper)
+newspaper3k==0.2.8
+
+# AI Rewriter (DeepSeek via LangChain; enabled if DEEPSEEK_API_KEY is set)
+langchain==0.3.7
+langchain-openai==0.2.6
+pydantic==2.9.2
